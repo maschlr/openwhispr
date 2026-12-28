@@ -36,6 +36,12 @@ export const MODEL_ROWS: CatalogModelRow[] = [
     name: 'Parakeet v3',
     line: 'languages25',
   },
+  {
+    id: 'parakeet-v3-tensor-g5',
+    kind: 'speech',
+    name: 'Parakeet v3 (NPU)',
+    line: 'languages25',
+  },
   { id: 'moonshine-small', kind: 'speech', name: 'Moonshine Small', line: 'englishOnly' },
   { id: 'moonshine-tiny', kind: 'speech', name: 'Moonshine Tiny', line: 'englishOnlyFastest' },
   // Cleanup lists OpenWhispr Text Edit first (0.8B default at the top, 2B, 4B on 12 GB+), followed

@@ -75,6 +75,45 @@ export const ANDROID_MODELS = {
       },
     ],
   },
+  // Parakeet v3 with its encoder compiled for the Pixel 10's NPU. No other chip can run it.
+  'parakeet-v3-tensor-g5': {
+    title: 'Parakeet v3 (NPU)',
+    kind: 'speech',
+    meetings: true,
+    bytes: 1257355597,
+    files: [
+      {
+        name: 'encoder_bfloat16_Google_Tensor_G5.tflite',
+        bytes: 1187265168,
+        sha256: 'bde352d64ce33d6850bfca5825bc6a75f4cd88e84a8757bdf1a68b091677282d',
+        url: 'https://huggingface.co/lucky-pirates/SiliconEar/resolve/c6ff748bc6e5bc671b6c6661aa6e8c53bbc46111/parakeet-tdt-0.6b-v3-g5/encoder_bfloat16_Google_Tensor_G5.tflite',
+      },
+      {
+        name: 'decoder.tflite',
+        bytes: 48882268,
+        sha256: 'a0133b4bf9d3f8b1864f5c575730f661998635225340ddbb53f4c9aa3e744359',
+        url: 'https://huggingface.co/lucky-pirates/SiliconEar/resolve/c6ff748bc6e5bc671b6c6661aa6e8c53bbc46111/parakeet-tdt-0.6b-v3-g5/decoder.tflite',
+      },
+      {
+        name: 'joint.tflite',
+        bytes: 21022492,
+        sha256: 'baf27fe428cb8588ed1332f0508aa96009db4130cfa19f88934dda0eb0e34f80',
+        url: 'https://huggingface.co/lucky-pirates/SiliconEar/resolve/c6ff748bc6e5bc671b6c6661aa6e8c53bbc46111/parakeet-tdt-0.6b-v3-g5/joint.tflite',
+      },
+      {
+        name: 'vocab.txt',
+        bytes: 54085,
+        sha256: '7e189a7b671a846e4baac9b04555952c1ae1b8143bbc556ce122b68c329cb789',
+        url: 'https://huggingface.co/lucky-pirates/SiliconEar/resolve/c6ff748bc6e5bc671b6c6661aa6e8c53bbc46111/parakeet-tdt-0.6b-v3-g5/vocab.txt',
+      },
+      {
+        name: 'mel_filters.bin',
+        bytes: 131584,
+        sha256: 'f5608e00763a20a191022fbb00a43346db5f1ec06828a97a6f4157f7d02b76c8',
+        url: 'https://huggingface.co/lucky-pirates/SiliconEar/resolve/c6ff748bc6e5bc671b6c6661aa6e8c53bbc46111/parakeet-tdt-0.6b-v3-g5/mel_filters.bin',
+      },
+    ],
+  },
   'openwhispr-text-edit-0.8b-v1-q8_0': {
     title: 'OpenWhispr Text Edit 0.8B',
     kind: 'cleanup',
@@ -169,6 +208,7 @@ export function modelSupported(
   totalMemBytes: number | null | undefined = undefined,
 ): boolean {
   if (id.startsWith('moonshine-')) return Number(Platform.Version) >= 26;
+  if (id === 'parakeet-v3-tensor-g5') return AndroidDictation?.supportsTensorSpeech?.() === true;
   if (id === 'openwhispr-text-edit-4b-v1-q4_k_m') {
     const ram = totalMemBytes === undefined ? readTotalMemoryBytes() : totalMemBytes;
     return typeof ram === 'number' && ram >= TWELVE_GB_THRESHOLD_BYTES;

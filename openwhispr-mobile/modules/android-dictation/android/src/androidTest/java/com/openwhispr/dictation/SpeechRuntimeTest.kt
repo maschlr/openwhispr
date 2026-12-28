@@ -11,6 +11,7 @@ import java.io.RandomAccessFile
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import org.junit.Assert.*
+import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -99,5 +100,45 @@ class SpeechRuntimeTest {
         }
       }
     } finally { moonshine.close(); parakeet.close() }
+  }
+
+  /** Needs a Pixel 10, both models and long.wav: real speech of a minute or more, so windows join. */
+  @Test fun tensorParakeetAgreesWithTheCpuModel() {
+    assumeTrue(TensorParakeetModel.supported())
+    val audio = File(fixtures, "long.wav")
+    val engine = ParakeetEngine(context)
+    try {
+      val (cpu, npu) = listOf("parakeet-v3", TensorParakeetModel.ID).map { model ->
+        // The second run has the model loaded.
+        (1..2).map {
+          val result = Result()
+          engine.transcribe(audio, File(fixtures, model), result)
+          result.await().also { output ->
+            Log.i("OWSpeechTest", "$model duration=${output["duration"]} processingMs=${output["processingMs"]} text=${output["text"]}")
+          }
+        }.last()
+      }
+      val expected = words(cpu["text"] as String)
+      val distance = editDistance(expected, words(npu["text"] as String))
+      Log.i("OWSpeechTest", "changed words: $distance of ${expected.size}")
+      assertTrue("$distance of ${expected.size} words differ", distance <= expected.size / 20)
+      val timings = npu["tokenTimings"] as List<*>
+      val starts = timings.map { ((it as Map<*, *>)["startTime"] as Double) }
+      assertEquals("Token times must rise across windows", starts.sorted(), starts)
+      assertTrue(starts.last() <= npu["duration"] as Double)
+    } finally { engine.close() }
+  }
+
+  private fun words(text: String) = text.lowercase().replace(Regex("[^\\p{L}\\p{N}' ]"), " ").split(' ').filter { it.isNotEmpty() }
+
+  private fun editDistance(a: List<String>, b: List<String>): Int {
+    var row = IntArray(b.size + 1) { it }
+    for (i in a.indices) {
+      val next = IntArray(b.size + 1)
+      next[0] = i + 1
+      for (j in b.indices) next[j + 1] = minOf(row[j + 1] + 1, next[j] + 1, row[j] + if (a[i] == b[j]) 0 else 1)
+      row = next
+    }
+    return row[b.size]
   }
 }

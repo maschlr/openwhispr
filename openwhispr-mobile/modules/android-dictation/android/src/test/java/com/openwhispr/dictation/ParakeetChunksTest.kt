@@ -38,6 +38,24 @@ class ParakeetChunksTest {
     assertTrue(ParakeetChunks.windows(0).isEmpty())
   }
 
+  @Test fun pauseWindowsCutInTheQuietAndCoverEverySampleOnce() {
+    val audio = FloatArray(25 * 16000 + 7) { if (it % 2 == 0) 0.3f else -0.3f }
+    val pauses = listOf(7 * 16000, 14 * 16000)
+    pauses.forEach { audio.fill(0f, it, it + 3200) }
+    val windows = ParakeetChunks.pauseWindows(audio.size, 5 * 16000, 10 * 16000) { audio.copyOfRange(it.start, it.end) }
+    assertEquals(0, windows.first().start)
+    assertEquals(audio.size, windows.last().end)
+    windows.zipWithNext().forEach { (a, b) -> assertEquals(a.end, b.start) }
+    assertTrue(windows.all { it.end - it.start <= 10 * 16000 && !it.hasContext })
+    pauses.forEachIndexed { i, pause -> assertTrue(windows[i].end in pause..pause + 3200) }
+  }
+
+  @Test fun pauseWindowsLeaveAShortRecordingWhole() {
+    val unread: (ParakeetChunks.Window) -> FloatArray = { error("nothing to search") }
+    assertEquals(listOf(ParakeetChunks.Window(0, 100, 0, 100)), ParakeetChunks.pauseWindows(100, 50, 100, unread))
+    assertTrue(ParakeetChunks.pauseWindows(0, 50, 100, unread).isEmpty())
+  }
+
   @Test fun pcmReadSkipsHeaderAndReadsOnlyTheRequestedWindow() {
     val file = File.createTempFile("parakeet-pcm", ".wav")
     try {

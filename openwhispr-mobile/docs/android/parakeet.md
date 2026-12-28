@@ -34,3 +34,12 @@ The final APK uses a source-built llama.rn 0.12.3 with unconditional prompt-toke
 | Final dictionary/snippet fixture, 3.09 s WAV | “We use Open Whisper every day. Thanks for reviewing OpenWhispr Android.” | Final native runtime: Parakeet 26.9 s including initialization/conversion; Qwen load 26.4 s, generation 16.7 s. Snippet expanded once with one final period. The dictionary spelling was not applied. |
 
 The last fixture proves the final speech/text runtime and snippet path execute. It also shows substantial cold-load latency and a missed proper-name correction. Earlier local styled runs timed out and the small model missed formatting instructions. Keep physical-device profiling, longer inputs and model-fidelity evaluation as explicit follow-up acceptance; do not infer a latency improvement from dissimilar emulator runs.
+
+## Parakeet v3 on the Tensor G5 NPU
+
+`parakeet-v3-tensor-g5` is the same NVIDIA model with its encoder compiled ahead of time for the Tensor G5 (Pixel 10). It is offered only where `Build.SOC_MODEL` is `Tensor G5` (`supportsTensorSpeech`), and it is never the default. No other chip can run the file, and the phone refuses models compiled on the device.
+
+- Runtime: LiteRT 2.4.2 and `litert-npu-runtime-google-tensor` 2.4.2; the two versions must match. LiteRT opens the NPU library by its path, so native libraries are extracted at install (`useLegacyPackaging`). `ParakeetEngine` runs it through `TensorParakeetModel`: the encoder on the NPU, the small decoder and joint networks on the CPU.
+- Model: `lucky-pirates/SiliconEar` on Hugging Face, revision `c6ff748bc6e5bc671b6c6661aa6e8c53bbc46111`, 1.26 GB, converted from the CC-BY-4.0 NVIDIA model. Hashes are in `src/android/models.ts`.
+- The encoder takes at most 10 seconds. A window that short can lose words when it starts in the middle of a sentence. So longer recordings are cut at the quietest moment between 5.5 and 9.8 seconds, without overlap. The model can still skip a phrase; `MissedSpeech` finds speech without words, and that window is read once more after 0.2 seconds of silence.
+- `SpeechRuntimeTest.tensorParakeetAgreesWithTheCpuModel` compares it with the CPU model on a Pixel 10.

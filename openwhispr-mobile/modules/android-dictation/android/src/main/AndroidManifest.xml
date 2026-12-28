@@ -9,6 +9,11 @@
   <uses-permission android:name="android.permission.WAKE_LOCK" />
   <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
   <application>
+    <!-- The Pixel NPU driver and the libraries it loads. -->
+    <uses-native-library android:name="libedgetpu_litert.so" android:required="false" />
+    <uses-native-library android:name="libedgetpu_util.so" android:required="false" />
+    <uses-native-library android:name="libedgetpu_client.google.so" android:required="false" />
+    <uses-native-library android:name="libedgetpu_tachyon.google.so" android:required="false" />
     <service android:name=".MeetingCaptureService" android:exported="false" android:foregroundServiceType="microphone" />
     <service android:name=".DictationService" android:exported="false" android:foregroundServiceType="microphone|specialUse">
       <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="User-enabled floating dictation control; microphone activates only after a user gesture" />

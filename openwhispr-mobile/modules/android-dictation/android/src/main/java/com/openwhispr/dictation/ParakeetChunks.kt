@@ -10,10 +10,28 @@ object ParakeetChunks {
   const val RATE = 16000
   private const val CORE = 25 * RATE
   private const val CONTEXT = 2 * RATE
-  data class Window(val start: Int, val end: Int, val keepStart: Int, val keepEnd: Int)
+  private const val PAUSE = RATE / 10
+  data class Window(val start: Int, val end: Int, val keepStart: Int, val keepEnd: Int) {
+    val hasContext get() = start != keepStart || end != keepEnd
+  }
   data class Token(val text: String, val start: Double, val end: Double)
   data class Audio(val samples: FloatArray, val offset: Int)
 
+  /** Windows without context, each cut at the quietest moment between [min] and [max] samples. [read]
+   * returns a window's samples. */
+  fun pauseWindows(samples: Int, min: Int, max: Int, read: (Window) -> FloatArray): List<Window> = buildList {
+    var start = 0
+    while (samples - start > max) {
+      val from = start + min
+      val heard = read(Window(from, start + max, from, start + max))
+      val quietest = (0..heard.size - PAUSE step PAUSE)
+        .minBy { at -> (at until at + PAUSE).sumOf { abs(heard[it]).toDouble() } }
+      val end = from + quietest + PAUSE / 2
+      add(Window(start, end, start, end))
+      start = end
+    }
+    if (samples > start) add(Window(start, samples, start, samples))
+  }
   fun windows(samples: Int): List<Window> = (0 until samples step CORE).map { start ->
     val end = minOf(samples, start + CORE)
     Window(maxOf(0, start - CONTEXT), minOf(samples, end + CONTEXT), start, end)

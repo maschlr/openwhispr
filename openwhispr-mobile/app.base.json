@@ -58,7 +58,8 @@
             "deploymentTarget": "17.0"
           },
           "android": {
-            "enableMinifyInReleaseBuilds": true
+            "enableMinifyInReleaseBuilds": true,
+            "useLegacyPackaging": true
           }
         }
       ],

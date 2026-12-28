@@ -214,6 +214,7 @@ class AndroidDictationModule : Module() {
       manager.getMemoryInfo(memory)
       memory.totalMem.toDouble()
     }
+    Function("supportsTensorSpeech") { TensorParakeetModel.supported() }
     Function("getDeviceProfile") {
       val manager = context.getSystemService(ActivityManager::class.java)
       val memory = ActivityManager.MemoryInfo()

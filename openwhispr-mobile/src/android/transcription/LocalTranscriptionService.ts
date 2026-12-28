@@ -75,7 +75,9 @@ export class LocalTranscriptionService {
         parakeetSupported: true,
         parakeetV2Downloaded: false,
         parakeetV3Downloaded:
-          (await modelReady('openwhispr-ribbon-1')) || (await modelReady('parakeet-v3')),
+          (await modelReady('openwhispr-ribbon-1')) ||
+          (await modelReady('parakeet-v3')) ||
+          (await modelReady('parakeet-v3-tensor-g5')),
         whisperDownloaded: false,
       };
     }

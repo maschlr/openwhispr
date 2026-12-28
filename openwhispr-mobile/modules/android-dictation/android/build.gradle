@@ -10,6 +10,8 @@ android {
     consumerProguardFiles 'consumer-rules.pro'
     testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
   }
+  // LiteRT opens its NPU library by path. The app sets the same in app.base.json.
+  packagingOptions.jniLibs.useLegacyPackaging true
 }
 def speechRuntime = layout.buildDirectory.dir('generated/speechRuntime')
 def speechBuildScript = file('../../../scripts/build-android-speech.py')
@@ -27,7 +29,16 @@ def prepareSpeechRuntime = tasks.register('prepareSpeechRuntime', Exec) {
     '--abis', speechAbis
 }
 android.sourceSets.main.jniLibs.srcDir(speechRuntime.map { it.dir('jni') })
+// LiteRT is compiled with a newer Kotlin than React Native's.
+tasks.withType(org.jetbrains.kotlin.gradle.tasks.KotlinCompile).configureEach {
+  compilerOptions.freeCompilerArgs.add('-Xskip-metadata-version-check')
+}
 dependencies {
+  // Parakeet on the Tensor G5's NPU. Both versions must match. The app downloads its models itself.
+  implementation('com.google.ai.edge.litert:litert:2.4.2') {
+    exclude group: 'com.google.android.play', module: 'ai-delivery'
+  }
+  implementation 'com.google.ai.edge.litert:litert-npu-runtime-google-tensor:2.4.2'
   androidTestImplementation 'androidx.test:runner:1.6.2'
   androidTestImplementation 'androidx.test.ext:junit:1.2.1'
   androidTestImplementation 'com.facebook.react:react-android'

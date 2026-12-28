@@ -18,6 +18,7 @@ export type InferenceMode = 'openwhispr' | 'local' | 'providers';
 export type AndroidSpeechModelId =
   | 'openwhispr-ribbon-1'
   | 'parakeet-v3'
+  | 'parakeet-v3-tensor-g5'
   | 'moonshine-tiny'
   | 'moonshine-small';
 export type AndroidTextEditModelId =

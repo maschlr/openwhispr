@@ -70,6 +70,8 @@ export interface BubbleMenuContext {
 }
 interface NativeDictation {
   getTotalMemoryBytes?(): number;
+  /** Whether this phone's NPU runs the speech model compiled for the Tensor G5. */
+  supportsTensorSpeech?(): boolean;
   getDeviceProfile(): DeviceProfile;
   getLocale(): string;
   /** Every language set on the phone, in its order. Missing on builds before the Assistant page. */

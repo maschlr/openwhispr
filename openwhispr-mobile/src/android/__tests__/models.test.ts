@@ -14,6 +14,7 @@ jest.mock('../../../modules/android-dictation/src', () => ({
     extractTarBz2: jest.fn(async () => undefined),
     cancelExtractTarBz2: jest.fn(),
     getTotalMemoryBytes: jest.fn((): number => 0),
+    supportsTensorSpeech: jest.fn((): boolean => false),
     releaseParakeet: jest.fn(async () => undefined),
     releaseMoonshine: jest.fn(async () => undefined),
   },
@@ -57,7 +58,7 @@ import {
 import i18n from '../strings';
 import { keepDownloadedSpeechModel, keepDownloadedTextModel } from '../settings/androidModels';
 import { catalogRowsForKind, MODEL_ROWS } from '../settings/modelCatalog';
-import { DEFAULT_SPEECH_MODEL, meetingSpeechModels } from '../speechSelection';
+import { DEFAULT_SPEECH_MODEL, meetingSpeechModels, selectedSpeechModel } from '../speechSelection';
 
 const id = 'qwen-small';
 const model = ANDROID_MODELS[id];
@@ -874,5 +875,33 @@ describe('OpenWhispr Text Edit (0.8B / 2B / 4B) specs, RAM defaults, and catalog
     expect(FileSystem.deleteAsync).toHaveBeenCalledWith(modelPath('openwhispr-ribbon-1'), {
       idempotent: true,
     });
+  });
+});
+
+describe('Parakeet on the Tensor G5 NPU', () => {
+  const id = 'parakeet-v3-tensor-g5';
+  const supports = AndroidDictation!.supportsTensorSpeech as jest.Mock;
+  const speechRows = () => catalogRowsForKind('speech').map((row) => row.id);
+  afterEach(() => supports.mockReturnValue(false));
+
+  it('is offered only on a phone whose NPU runs it', () => {
+    expect(speechRows()).not.toContain(id);
+    expect(meetingSpeechModels()).not.toContain(id);
+    supports.mockReturnValue(true);
+    expect(speechRows()).toContain(id);
+    expect(meetingSpeechModels()).toContain(id);
+  });
+
+  it('leaves the default speech model alone', () => {
+    supports.mockReturnValue(true);
+    expect(selectedSpeechModel()).toBe(DEFAULT_SPEECH_MODEL);
+  });
+
+  it('falls back to the default when a restored setting names it on another phone', () => {
+    mockConfigState.config = { androidSpeechModel: id };
+    expect(selectedSpeechModel()).toBe(DEFAULT_SPEECH_MODEL);
+    supports.mockReturnValue(true);
+    expect(selectedSpeechModel()).toBe(id);
+    mockConfigState.config = {};
   });
 });
