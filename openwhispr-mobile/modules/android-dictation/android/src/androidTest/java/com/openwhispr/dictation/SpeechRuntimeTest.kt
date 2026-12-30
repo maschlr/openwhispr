@@ -102,6 +102,26 @@ class SpeechRuntimeTest {
     } finally { moonshine.close(); parakeet.close() }
   }
 
+  /** Needs the tinyasr files, and english.wav and german.wav: a few seconds of speech each. */
+  @Test fun tinyAsrDetectsTheSpokenLanguage() {
+    val engine = TinyAsrEngine(context)
+    fun text(audio: String, languages: List<String>): String {
+      val result = Result()
+      engine.transcribe(File(fixtures, audio), File(fixtures, "tinyasr"), languages, result)
+      val output = result.await()
+      Log.i("OWSpeechTest", "tinyasr $audio $languages duration=${output["duration"]} processingMs=${output["processingMs"]} text=${output["text"]}")
+      return output["text"] as String
+    }
+    try {
+      for ((audio, language) in listOf("english.wav" to "en", "german.wav" to "de", "english.wav" to "en")) {
+        val expected = text(audio, listOf(language))
+        assertTrue("No text for $audio", expected.isNotBlank())
+        assertEquals(expected, text(audio, listOf("en", "de")))
+        assertEquals(expected, text(audio, emptyList()))
+      }
+    } finally { engine.close() }
+  }
+
   /** Needs a Pixel 10, both models and long.wav: real speech of a minute or more, so windows join. */
   @Test fun tensorParakeetAgreesWithTheCpuModel() {
     assumeTrue(TensorParakeetModel.supported())

@@ -4,6 +4,7 @@ import { create } from 'zustand';
 import i18n from './strings';
 import { withAndroidInference } from './inferenceQueue';
 import { MOONSHINE_MODELS } from './moonshineModels';
+import { TINYASR_MODELS } from './tinyAsrModels';
 import { Platform } from 'react-native';
 import { MEETING_MODELS } from './meetingModels';
 import { dlog, startTimer } from './lib/debugLog';
@@ -45,6 +46,7 @@ export const ANDROID_MODELS = {
     ],
   },
   ...MOONSHINE_MODELS,
+  ...TINYASR_MODELS,
   ...MEETING_MODELS,
   'parakeet-v3': {
     title: 'Parakeet v3',
@@ -209,6 +211,7 @@ export function modelSupported(
 ): boolean {
   if (id.startsWith('moonshine-')) return Number(Platform.Version) >= 26;
   if (id === 'parakeet-v3-tensor-g5') return AndroidDictation?.supportsTensorSpeech?.() === true;
+  if (id === 'tinyasr') return AndroidDictation?.supportsTinyAsr?.() === true;
   if (id === 'openwhispr-text-edit-4b-v1-q4_k_m') {
     const ram = totalMemBytes === undefined ? readTotalMemoryBytes() : totalMemBytes;
     return typeof ram === 'number' && ram >= TWELVE_GB_THRESHOLD_BYTES;

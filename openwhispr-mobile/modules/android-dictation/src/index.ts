@@ -72,6 +72,7 @@ interface NativeDictation {
   getTotalMemoryBytes?(): number;
   /** Whether this phone's NPU runs the speech model compiled for the Tensor G5. */
   supportsTensorSpeech?(): boolean;
+  supportsTinyAsr?(): boolean;
   getDeviceProfile(): DeviceProfile;
   getLocale(): string;
   /** Every language set on the phone, in its order. Missing on builds before the Assistant page. */
@@ -151,6 +152,13 @@ interface NativeDictation {
   ): Promise<LocalSpeechResult>;
   cancelMoonshine(): void;
   releaseMoonshine(): Promise<void>;
+  /** Several languages, or none for any it knows: it detects which one is spoken. */
+  transcribeTinyAsr(
+    uri: string,
+    modelDirectory: string,
+    languages: string[],
+  ): Promise<LocalSpeechResult>;
+  cancelTinyAsr(): void;
   diarize(
     uri: string,
     modelDirectory: string,

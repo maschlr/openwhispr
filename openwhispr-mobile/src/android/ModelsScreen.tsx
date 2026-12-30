@@ -22,7 +22,7 @@ import {
 import { Button, Card, Row, useUiStyles } from './ui';
 import { DEFAULT_SPEECH_MODEL, type AndroidSpeechModelId } from './speechSelection';
 import type { AndroidCleanupModelId, AndroidTextModelId, UserConfig } from '@/android/types';
-import { isSherpaSpeechModel, speechModelSupportsLanguages } from './speechCapabilities';
+import { speechModelSupportsLanguages, unsupportedLanguageMessage } from './speechCapabilities';
 import { getPreferredTranscriptionLanguages } from '@/android/shared/lib/transcriptionLanguage';
 export function ModelsContent({ onNavigate }: { onNavigate?: () => void } = {}) {
   const { t } = useTranslation();
@@ -191,16 +191,14 @@ export function ModelsContent({ onNavigate }: { onNavigate?: () => void } = {}) 
                                   ? 'modelParakeet'
                                   : id.startsWith('moonshine-')
                                     ? 'modelMoonshine'
-                                    : 'modelBalanced',
+                                    : id === 'tinyasr'
+                                      ? 'modelTinyAsr'
+                                      : 'modelBalanced',
                           )}
                         </Text>
                         {!languageSupported && (
                           <Text style={styles.body}>
-                            {t(
-                              isSherpaSpeechModel(id as AndroidSpeechModelId)
-                                ? 'unsupportedLanguage'
-                                : 'moonshineEnglishOnly',
-                            )}
+                            {t(unsupportedLanguageMessage(id as AndroidSpeechModelId))}
                           </Text>
                         )}
                         {!modelSupported(id) ? (

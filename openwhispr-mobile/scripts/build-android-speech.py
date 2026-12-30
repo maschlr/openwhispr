@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build Sherpa and Moonshine against one ORT; never package upstream JNI binaries."""
+"""Build Sherpa and Moonshine against one ORT, and TinyASR; never package upstream JNI binaries."""
 import argparse
 import hashlib
 import os
@@ -11,6 +11,8 @@ import zipfile
 VERSION = "1.13.8"
 ORT_VERSION = "1.28.2"
 MOONSHINE_COMMIT = "234f60faa0eb388b01cdf7e60aca232af37aefda"
+TINYASR_REPOSITORY = "https://github.com/dkaraush/tinyasr.git"
+TINYASR_COMMIT = "c2e03f26442ab2e4b9e14c3919a85eede2f86d84"
 DOWNLOADS = {
     "moonshine-source.tar.gz": (
         f"https://codeload.github.com/moonshine-ai/moonshine/tar.gz/{MOONSHINE_COMMIT}",
@@ -55,12 +57,40 @@ def download(cache, filename):
     return path
 
 
+def build_tinyasr(ndk, bridge, cache, output):
+    """TinyASR is Rust without dependencies. Its commit hash pins the source: the archive holds 1.3 GB of models."""
+    cargo = shutil.which("cargo") or shutil.which("cargo", path=Path.home() / ".cargo/bin")
+    if not cargo:
+        raise RuntimeError("Install Rust 1.85 or newer and run: rustup target add aarch64-linux-android")
+    source = cache / f"tinyasr-{TINYASR_COMMIT}"
+    if not source.exists():
+        temporary = cache / "tinyasr-extract"
+        shutil.rmtree(temporary, ignore_errors=True)
+        run("git", "init", "--quiet", temporary)
+        git = ("git", "-C", temporary)
+        run(*git, "sparse-checkout", "set", "--no-cone", "/src/", "/include/", "/Cargo.toml", "/README.md")
+        run(*git, "fetch", "--quiet", "--depth=1", "--filter=blob:none", TINYASR_REPOSITORY, TINYASR_COMMIT)
+        run(*git, "remote", "add", "origin", TINYASR_REPOSITORY)
+        run(*git, "config", "remote.origin.promisor", "true")
+        run(*git, "checkout", "--quiet", TINYASR_COMMIT)
+        temporary.rename(source)
+    target = cache / f"tinyasr-build-{TINYASR_COMMIT}"
+    run(cargo, "rustc", "--release", "--lib", "--crate-type", "staticlib", "--features", "c-api",
+        "--target", "aarch64-linux-android", "--manifest-path", source / "Cargo.toml", "--target-dir", target)
+    clang = next(ndk.glob("toolchains/llvm/prebuilt/*/bin/clang"))
+    run(clang, "--target=aarch64-linux-android24", "-O2", "-fPIC", "-shared", "-Wall", "-Wextra", "-Werror",
+        "-I", source / "include", bridge, target / "aarch64-linux-android/release/libtinyasr.a",
+        "-Wl,--exclude-libs,ALL", "-Wl,--gc-sections", "-Wl,--no-undefined", "-Wl,-z,max-page-size=16384",
+        "-lm", "-ldl", "-o", output / "libtinyasr-jni.so")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--sdk", required=True, type=Path)
     parser.add_argument("--ndk", required=True, type=Path)
     parser.add_argument("--cache", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)
+    parser.add_argument("--tinyasr-bridge", required=True, type=Path)
     parser.add_argument("--abis", default="arm64-v8a")
     args = parser.parse_args()
     abis = args.abis.split(",")
@@ -140,7 +170,9 @@ def main():
         run(cmake, "--build", moonshine_build, "--target", "moonshine-jni", "--parallel", "4")
         shutil.copy2(moonshine_build / "libmoonshine.so", destination)
         shutil.copy2(moonshine_build / "moonshine-jni/libmoonshine-jni.so", destination)
-    print(f"Sherpa {VERSION} and Moonshine 0.1.5 ready for {', '.join(abis)}")
+        if abi == "arm64-v8a":
+            build_tinyasr(args.ndk, args.tinyasr_bridge, cache, destination)
+    print(f"Sherpa {VERSION}, Moonshine 0.1.5 and TinyASR ready for {', '.join(abis)}")
 
 
 if __name__ == "__main__":

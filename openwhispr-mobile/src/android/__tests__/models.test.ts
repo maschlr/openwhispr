@@ -15,6 +15,7 @@ jest.mock('../../../modules/android-dictation/src', () => ({
     cancelExtractTarBz2: jest.fn(),
     getTotalMemoryBytes: jest.fn((): number => 0),
     supportsTensorSpeech: jest.fn((): boolean => false),
+    supportsTinyAsr: jest.fn((): boolean => false),
     releaseParakeet: jest.fn(async () => undefined),
     releaseMoonshine: jest.fn(async () => undefined),
   },
@@ -903,5 +904,19 @@ describe('Parakeet on the Tensor G5 NPU', () => {
     supports.mockReturnValue(true);
     expect(selectedSpeechModel()).toBe(id);
     mockConfigState.config = {};
+  });
+});
+
+describe('TinyASR', () => {
+  const supports = AndroidDictation!.supportsTinyAsr as jest.Mock;
+  afterEach(() => supports.mockReturnValue(false));
+
+  it('is offered for dictation only, and only where its library runs', () => {
+    const speechRows = () => catalogRowsForKind('speech').map((row) => row.id);
+    expect(speechRows()).not.toContain('tinyasr');
+    supports.mockReturnValue(true);
+    expect(speechRows()).toContain('tinyasr');
+    expect(meetingSpeechModels()).not.toContain('tinyasr');
+    expect(selectedSpeechModel()).toBe(DEFAULT_SPEECH_MODEL);
   });
 });
