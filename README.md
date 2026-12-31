@@ -1,3 +1,6 @@
+> [!NOTE]
+> This is an unofficial fork of [OpenWhispr](https://github.com/OpenWhispr/openwhispr). It is not made or supported by the OpenWhispr team. The branch `fork/android` adds two on-device speech models to the Android app: [Parakeet v3 on the NPU of the Pixel 10](openwhispr-mobile/docs/android/parakeet.md#parakeet-v3-on-the-tensor-g5-npu) and [TinyASR](openwhispr-mobile/docs/android/tinyasr.md) for any 64-bit ARM phone. The APK is under [Releases](https://github.com/maschlr/openwhispr/releases).
+
 <p align="center">
   <img src="src/assets/logo.svg" alt="OpenWhispr" width="120" />
 </p>

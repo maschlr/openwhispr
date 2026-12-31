@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "OpenWhispr",
+    "name": "OW Local",
     "slug": "openwhispr-mobile",
     "scheme": "openwhispr",
     "owner": "gizmo-labs",

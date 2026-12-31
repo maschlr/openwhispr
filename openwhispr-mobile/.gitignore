@@ -52,3 +52,4 @@ credentials.json
 skills-lock.json
 # Visual brainstorming companion scratch files
 .superpowers/
+/ow-local.apk*
